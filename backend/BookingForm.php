@@ -1,13 +1,10 @@
 <?php
-// Database configuration
 require_once 'db.php';
 
-// Check connection (db.php already checks, but double check if needed or just rely on db.php)
 if ($conn->connect_error) {
     die("Connection failed: " . $conn->connect_error);
 }
 
-// Detect form submission (after JavaScript redirect OR direct POST)
 $showPayment = false;
 $bookingData = [
     'park' => '',
@@ -20,40 +17,57 @@ $bookingData = [
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // If you later submit this form via POST instead of JS redirect
+    $park = trim($_POST['nationalPark'] ?? '');
+    $name = trim(($_POST['firstName'] ?? '') . ' ' . ($_POST['middleName'] ?? '') . ' ' . ($_POST['lastName'] ?? ''));
+    $name = preg_replace('/\s+/', ' ', $name);
+    $phone = trim($_POST['contactNumber'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $persons = filter_var($_POST['numPersons'] ?? 0, FILTER_VALIDATE_INT);
+
+    // Server-side validation
+    if (empty($park) || strlen($name) < 2) {
+        die("Please provide a valid park and full name.");
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        die("Please provide a valid email address.");
+    }
+    if (!preg_match('/^[0-9+\-\s]{7,20}$/', $phone)) {
+        die("Please provide a valid contact number.");
+    }
+    if ($persons === false || $persons < 1 || $persons > 50) {
+        die("Number of persons must be between 1 and 50.");
+    }
+
     $showPayment = true;
-    $bookingData['park'] = $_POST['nationalPark'] ?? '';
-    $bookingData['name'] = trim(($_POST['firstName'] ?? '') . ' ' . ($_POST['middleName'] ?? '') . ' ' . ($_POST['lastName'] ?? ''));
-    $bookingData['phone'] = $_POST['contactNumber'] ?? '';
-    $bookingData['email'] = $_POST['email'] ?? '';
-    $bookingData['persons'] = $_POST['numPersons'] ?? '';
-    $bookingData['total'] = '₹' . ((int) ($_POST['numPersons'] ?? 1) * 1000);
+    $bookingData['park'] = $park;
+    $bookingData['name'] = $name;
+    $bookingData['phone'] = $phone;
+    $bookingData['email'] = $email;
+    $bookingData['persons'] = $persons;
+    $bookingData['total'] = '₹' . ($persons * 1000);
     $bookingData['date'] = date('d/m/Y');
 
-    // Insert data into database
     $stmt = $conn->prepare("INSERT INTO bookings (park, name, phone, email, persons, total, date) VALUES (?, ?, ?, ?, ?, ?, ?)");
     $stmt->bind_param("ssssiss", $bookingData['park'], $bookingData['name'], $bookingData['phone'], $bookingData['email'], $bookingData['persons'], $bookingData['total'], $bookingData['date']);
 
     if ($stmt->execute()) {
-        // Redirect to a success page or display a success message
-        header("Location: ../frontend/success.html"); // Assuming success.html is in frontend folder
+        header("Location: ../frontend/success.html");
         exit();
     } else {
-        echo "Error: " . $stmt->error;
+        echo "Error saving booking. Please try again.";
     }
 
     $stmt->close();
     $conn->close();
 
 } elseif (!empty($_GET)) {
-    // After your JavaScript redirect to payment.html?...
     $showPayment = true;
-    $bookingData['park'] = $_GET['park'] ?? '';
-    $bookingData['name'] = $_GET['name'] ?? '';
-    $bookingData['phone'] = $_GET['phone'] ?? '';
-    $bookingData['email'] = $_GET['email'] ?? '';
-    $bookingData['persons'] = $_GET['persons'] ?? '';
-    $bookingData['total'] = $_GET['total'] ?? '';
-    $bookingData['date'] = $_GET['date'] ?? '';
+    $bookingData['park'] = htmlspecialchars($_GET['park'] ?? '', ENT_QUOTES, 'UTF-8');
+    $bookingData['name'] = htmlspecialchars($_GET['name'] ?? '', ENT_QUOTES, 'UTF-8');
+    $bookingData['phone'] = htmlspecialchars($_GET['phone'] ?? '', ENT_QUOTES, 'UTF-8');
+    $bookingData['email'] = htmlspecialchars($_GET['email'] ?? '', ENT_QUOTES, 'UTF-8');
+    $bookingData['persons'] = htmlspecialchars($_GET['persons'] ?? '', ENT_QUOTES, 'UTF-8');
+    $bookingData['total'] = htmlspecialchars($_GET['total'] ?? '', ENT_QUOTES, 'UTF-8');
+    $bookingData['date'] = htmlspecialchars($_GET['date'] ?? '', ENT_QUOTES, 'UTF-8');
 }
 ?>
