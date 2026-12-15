@@ -1,4 +1,9 @@
 <?php
+require_once __DIR__ . '/security_headers.php';
+if (php_sapi_name() !== 'cli' && !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) {
+    http_response_code(403);
+    die(json_encode(['status' => 'error', 'message' => 'Setup endpoint restricted to localhost/CLI.']));
+}
 $servername = "localhost";
 $username = "root";
 $password = "";
