@@ -11,10 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script>
-    if (window.location.protocol === 'file:') {
-      alert("STOP! You cannot run PHP logout or bookings from a local file. Redirecting to localhost.");
-      window.location.href = "http://localhost/jungle_safaris/jungle_safaris/frontend/home.html";
-    }
+    if (window.location.protocol === 'file:') { console.warn('Run via a local PHP server (e.g. XAMPP) to enable PHP auth and bookings.'); }
   </script>
 </head>
 
